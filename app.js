@@ -14,11 +14,11 @@
     parar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.500 5h4v14h-4zM13.500 5h4v14h-4z"/></svg>'
   };
   const TEMAS = {
-    garagem: { nome: 'Garagem 3D', cores: { ok: '#1f8a5b', perto: '#f5a300', vencido: '#e02b20' }, desl: [-.12, -.02], deslP: [0, -.2],
+    garagem: { nome: 'Garagem 3D', cores: { ok: '#1f8a5b', perto: '#f5a300', vencido: '#e02b20' }, desl: [-.12, -.02], deslQ: [.04, .16], deslP: [0, -.2],
       fala: { perto: a => `Atenção. ${a.nome}: ${a.texto.toLowerCase()}.`, vencido: a => `${a.nome} passou do prazo. Agende a troca.`, tanque: k => `Combustível para cerca de ${k} quilômetros.`, porta: 'Porta do motorista aberta.', quente: 'Temperatura do motor alta. Pare em local seguro.', bateria: 'Bateria baixa.' } },
     modao: { nome: 'Modão', cores: { ok: '#7f8f3a', perto: '#e89a1c', vencido: '#c5301c' }, desl: [0, -.14], deslP: [0, -.24],
       fala: { perto: a => `Ô patrão, ${a.nome.toLowerCase()} tá chegando a hora. ${a.texto}.`, vencido: a => `Ô patrão, ${a.nome.toLowerCase()} já passou da hora, sô. Vamo encostar no mecânico.`, tanque: k => `Ô patrão, o tanque só dá mais uns ${k} quilômetros. Melhor achar um posto.`, porta: 'Ô patrão, a porteira tá aberta.', quente: 'O motor tá fervendo que nem chaleira. Encosta aí.', bateria: 'A bateria tá fraquinha, patrão.' } },
-    quebrada: { nome: 'Quebrada', cores: { ok: '#c8ff1f', perto: '#ffb020', vencido: '#ff4d6d' }, desl: [.13, .0], deslP: [0, -.12],
+    quebrada: { nome: 'Quebrada', cores: { ok: '#c8ff1f', perto: '#ffb020', vencido: '#ff4d6d' }, desl: [.13, .0], deslQ: [.03, .06], deslP: [0, -.12],
       fala: { perto: a => `Aí chefe, fica ligado: ${a.nome.toLowerCase()}, ${a.texto.toLowerCase()}.`, vencido: a => `Aí chefe, ${a.nome.toLowerCase()} já era, tem que trocar. Não vacila.`, tanque: k => `Aí chefe, só tem ${k} quilômetros no tanque. Cola no posto.`, porta: 'Chefe, a porta tá aberta, tio.', quente: 'O motor tá pegando fogo, chefe. Encosta a nave.', bateria: 'A bateria tá pedindo arrego, chefe.' } },
     paredao: { nome: 'Paredão', cores: { ok: '#ffd400', perto: '#ff9d00', vencido: '#ffffff' }, desl: [0, -.13], deslP: [0, -.2],
       fala: { perto: a => `Se liga: ${a.nome.toLowerCase()}, ${a.texto.toLowerCase()}.`, vencido: a => `${a.nome} venceu. Troca antes do próximo encontro de som.`, tanque: k => `Só tem gasolina para ${k} quilômetros.`, porta: 'A tampa está aberta.', quente: 'O motor está quente demais. Baixa o som e encosta.', bateria: 'O som está puxando demais. A bateria caiu, baixa o grave.' } }
@@ -156,7 +156,7 @@
     for (const o of $$('[data-eqv]')) { const x = Som.ajuste[o.dataset.eqv]; o.textContent = o.dataset.eqv === 'volume' ? Math.round(x * 100) : (x > 0 ? '+' : '') + num(x, x % 1 ? 1 : 0); }
     const vt = $('.volts'); if (vt) vt.classList.toggle('mal', volt < 12);
   }
-  function ajusta() { const t = $('#tela'), w = t.clientWidth, h = t.clientHeight, T = TEMAS[tema]; Cena.desloca(...(w < 760 || w < h ? T.deslP : T.desl)); Cena.tamanho(w, h); }
+  function ajusta() { const t = $('#tela'), w = t.clientWidth, h = t.clientHeight, T = TEMAS[tema]; Cena.desloca(...(w < 760 ? T.deslP : w < h * 1.15 && T.deslQ ? T.deslQ : T.desl)); Cena.tamanho(w, h); }
   function abreCena() { Cena.abrir(tema, p); if (raiox) Cena.raiox(true); }
   function trocaTema(id) {
     tema = id; pref.tema = id; guardaPref(); p = Dados.perfil(id); foco = null; raiox = false; aba = 'inicio'; editando = null; ditos = new Set(); filaAviso = []; $('#aviso').hidden = true; vel = 0; para();
