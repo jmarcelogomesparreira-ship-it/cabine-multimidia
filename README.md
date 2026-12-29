@@ -2,8 +2,11 @@
 
 Simulador de telas personalizadas para central multimídia de carro. Serve para mostrar ao cliente como a central dele pode ficar antes de instalar qualquer coisa.
 
-## Os quatro visuais
+A tela aparece dentro do desenho de uma multimídia no painel do carro, com botões de ligar, início, voltar e volume que funcionam.
 
+## Os cinco visuais
+
+- **Neon**: carro desenhado só em traços de luz, em 2D e leve. A linha liga a peça ao prazo de troca. É o primeiro que abre.
 - **Garagem 3D**: o carro no estúdio, com as peças marcadas nele. O botão Raio-X mostra motor, bomba injetora, bateria e filtro por dentro.
 - **Modão**: caminhonete antiga na estrada de terra, painel de madeira com relógios de ponteiro.
 - **Quebrada**: rebaixado com neon no pé do morro, com velocímetro nas lentes do óculos.

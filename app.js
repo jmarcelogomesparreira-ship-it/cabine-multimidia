@@ -14,6 +14,8 @@
     parar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.500 5h4v14h-4zM13.500 5h4v14h-4z"/></svg>'
   };
   const TEMAS = {
+    neon: { nome: 'Neon', cores: { ok: '#2dffa8', perto: '#ffb300', vencido: '#ff2f4e' }, desl: [0, 0], deslP: [0, 0],
+      fala: { perto: a => `${a.nome}. ${a.texto}.`, vencido: a => `${a.nome} fora do prazo. Troca recomendada.`, tanque: k => `Autonomia de ${k} quilômetros.`, porta: 'Porta do motorista aberta.', quente: 'Temperatura do motor acima do limite.', bateria: 'Tensão da bateria baixa.' } },
     garagem: { nome: 'Garagem 3D', cores: { ok: '#1f8a5b', perto: '#f5a300', vencido: '#e02b20' }, desl: [-.12, -.02], deslQ: [.04, .16], deslP: [0, -.2],
       fala: { perto: a => `Atenção. ${a.nome}: ${a.texto.toLowerCase()}.`, vencido: a => `${a.nome} passou do prazo. Agende a troca.`, tanque: k => `Combustível para cerca de ${k} quilômetros.`, porta: 'Porta do motorista aberta.', quente: 'Temperatura do motor alta. Pare em local seguro.', bateria: 'Bateria baixa.' } },
     modao: { nome: 'Modão', cores: { ok: '#7f8f3a', perto: '#e89a1c', vencido: '#c5301c' }, desl: [0, -.14], deslP: [0, -.24],
@@ -25,11 +27,12 @@
   };
   const pref = (() => { try { return JSON.parse(localStorage.getItem('cabine-pref')) || {}; } catch { return {}; } })();
   const guardaPref = () => { try { localStorage.setItem('cabine-pref', JSON.stringify(pref)); } catch { /* bloqueado */ } };
-  let tema = TEMAS[(location.hash || '').slice(1)] ? location.hash.slice(1) : TEMAS[pref.tema] ? pref.tema : 'garagem';
+  let tema = TEMAS[(location.hash || '').slice(1)] ? location.hash.slice(1) : 'neon';
   if (pref.movimento === undefined) pref.movimento = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (pref.falar === undefined) pref.falar = true;
   let p = Dados.perfil(tema), C, M, foco = null, raiox = false, aba = 'inicio', vel = 0, temp = 88, volt = 14.1, rodando = false, portaAberta = false, quente = false, editando = null;
   let ditos = new Set(), filaAviso = [], avisoAte = 0, semTanque = false;
+  const cena = () => tema === 'neon' ? Traco : Cena, temPinos = () => tema === 'garagem' || tema === 'neon';
   const refaz = () => { C = Dados.combustivel(p); M = Dados.manutencao(p); };
 
   /* ---------- Avisos ---------- */
@@ -52,7 +55,7 @@
   }
   function mostraAviso(agora) {
     const el = $('#aviso'); if (agora > avisoAte && !el.hidden) el.hidden = true;
-    if (el.hidden && filaAviso.length) { const a = filaAviso.shift(); el.dataset.st = a.st; el.innerHTML = `<i></i><div><b>${esc(a.t)}</b><span>${esc(a.voz)}</span></div>`; el.hidden = false; avisoAte = agora + 5500; falar(a.voz); }
+    if (el.hidden && filaAviso.length) { const a = filaAviso.shift(); el.dataset.st = a.st; el.innerHTML = `<i></i><div><b>${esc(a.t)}</b><span>${esc(a.voz)}</span></div>`; el.hidden = false; avisoAte = agora + (a.mudo ? 1300 : 5500); if (!a.mudo) falar(a.voz); }
   }
 
   /* ---------- Peças de tela ---------- */
@@ -74,6 +77,15 @@
   }
 
   const CASAS = {
+    neon() {
+      const m = urgente(), seg = 24;
+      return `<h1 class="nome">${esc(p.nome)}</h1>
+      <div class="veloz"><b data-v="vel"></b><span>km/h</span><small>${v('temp')} °C no motor, ${v('km')} km rodados</small></div>
+      <div class="nota" data-st="${m.st}"><h2>${esc(m.nome)}</h2><p><b>${num(m.n)}</b><span>${m.un} ${m.st === 'vencido' ? 'além do prazo' : 'para trocar'}</span></p><small>${m.ritmo}</small><button data-troca="${esc(m.id)}">Troquei agora</button></div>
+      <div class="linha-tanque"><div class="celulas" role="img" aria-label="Tanque com ${Math.round(C.pct * 100)}%">${Array.from({ length: seg }, (_, i) => `<i class="${i < Math.round(C.pct * seg) ? 'on' : ''}"></i>`).join('')}</div>
+        <dl><div><dt>Ainda dá para</dt><dd>${v('autonomia')} km</dd></div><div><dt>Pagou no último</dt><dd>${C.ult ? reais(C.ult.valor) : '-'}</dd></div><div><dt>Rodou com ele</dt><dd>${v('rodou')} km</dd></div><div><dt>Média</dt><dd>${num(C.kmL, 1)} km/l</dd></div></dl>
+        <div class="toque">${player()}<div><span data-v="musica"></span><div class="visor" data-barras="20"></div></div><button class="fio" data-arquivo>Minha música</button></div></div>`;
+    },
     garagem() {
       const m = urgente();
       return `<div class="topo"><h1>${esc(p.nome)}</h1><p>${v('km')} km rodados</p></div>
@@ -126,26 +138,27 @@
       <label class="chave"><input type="checkbox" id="falar" ${pref.falar ? 'checked' : ''}><span>Falar os avisos em voz alta</span></label><p class="dica">Num carro de verdade, porta, temperatura e bateria só chegam na central com um módulo CANbus ou OBD.</p>`;
     },
     visual() {
-      const cores = ['#f5c400', '#e5381b', '#8e2318', '#1746ff', '#0f7d5c', '#f2f2ef', '#8a9097', '#17181b', '#ff5fa2', '#ff7a00'], par = tema === 'paredao';
+      const nn = tema === 'neon', cores = nn ? ['#16e0ff', '#2f7bff', '#9b4dff', '#ff2bd6', '#ff2f4e', '#ff8a1f', '#ffe21f', '#2dffa8', '#f4fbff'] : ['#f5c400', '#e5381b', '#8e2318', '#1746ff', '#0f7d5c', '#f2f2ef', '#8a9097', '#17181b', '#ff5fa2', '#ff7a00'], par = tema === 'paredao';
       const op = (n, l, at) => `<div class="opcoes" role="radiogroup">${l.map(([val, t]) => `<button role="radio" aria-checked="${at === val}" data-muda="${n}" data-val="${val}">${t}</button>`).join('')}</div>`;
       const bol = (n, at) => `<div class="bolas" role="radiogroup">${cores.map(c => `<button role="radio" aria-checked="${at === c}" aria-label="Cor ${c}" data-muda="${n}" data-val="${c}" style="background:${c}"></button>`).join('')}<label class="livre" style="background:${esc(at)}"><input type="color" id="cor-${n}" data-cor="${n}" value="${esc(at)}" aria-label="Escolher outra cor"></label></div>`;
       return `<h2>Do seu jeito</h2><form id="f-nome"><label>Nome que aparece na tela<input id="v-nome" maxlength="28" value="${esc(p.nome)}"></label><label>Placa<input id="v-placa" maxlength="8" value="${esc(p.placa)}"></label><div class="botoes"><button class="forte">Aplicar</button></div></form>
-      <h3>${par ? 'Cor das caixas' : 'Cor do carro'}</h3>${bol('cor', p.cor)}${tema === 'garagem' || tema === 'modao' ? '' : `<h3>${par ? 'Cor dos LEDs' : 'Cor do neon'}</h3>${bol('neon', p.neon)}`}
-      ${par ? '' : `<h3>Carro</h3>${op('corpo', [['picape', 'Picape'], ['caminhonete', 'Caminhonete antiga'], ['hatch', 'Hatch']], p.corpo)}<h3>Rodas</h3>${op('roda', [['esportiva', 'Esportiva'], ['palito', 'Palito'], ['aco', 'De aço']], p.roda)}`}
+      <h3>${par ? 'Cor das caixas' : nn ? 'Cor do traço' : 'Cor do carro'}</h3>${bol('cor', p.cor)}${tema === 'garagem' || tema === 'modao' ? '' : `<h3>${par ? 'Cor dos LEDs' : nn ? 'Cor da luz que corre' : 'Cor do neon'}</h3>${bol('neon', p.neon)}`}
+      ${par ? '' : `<h3>Carro</h3>${op('corpo', nn ? [['esportivo', 'Esportivo'], ['picape', 'Picape'], ['hatch', 'Hatch']] : [['picape', 'Picape'], ['caminhonete', 'Caminhonete antiga'], ['hatch', 'Hatch']], p.corpo)}${nn ? '' : '<h3>Rodas</h3>' + op('roda', [['esportiva', 'Esportiva'], ['palito', 'Palito'], ['aco', 'De aço']], p.roda)}`}
       <h3>Desempenho</h3><label class="chave"><input type="checkbox" id="movimento" ${pref.movimento ? 'checked' : ''}><span>Animações ligadas</span></label><label class="chave"><input type="checkbox" id="leve" ${pref.leve ? 'checked' : ''}><span>Modo leve, para central mais fraca</span></label><div class="botoes"><button data-restaura>Voltar aos dados de exemplo</button></div>`;
     }
   };
 
   /* ---------- Desenho ---------- */
+  const LED = { garagem: '#ffd800', modao: '#ff9a3c', quebrada: '#c8ff1f', paredao: '#ff3b1f' };
   function desenha() {
-    refaz(); const av = listaAvisos().length;
+    document.body.style.setProperty('--led', LED[tema] || p.cor); refaz(); const av = listaAvisos().length;
     $('#casa').innerHTML = CASAS[tema]();
     $('#doca').innerHTML = [['inicio', 'Início'], ['manutencao', 'Manutenção'], ['combustivel', 'Combustível'], ['avisos', 'Avisos'], ['visual', 'Visual']].map(([id, n]) => `<button data-aba="${id}" ${aba === id ? 'aria-current="page"' : ''}>${ICO[id]}<span>${n}</span>${id === 'avisos' && av ? `<em>${av}</em>` : ''}</button>`).join('') + `<time data-v="hora"></time>`;
     const f = $('#folha'); f.hidden = aba === 'inicio'; if (aba !== 'inicio') f.innerHTML = `<button class="fecha" data-aba="inicio" aria-label="Fechar">${I('<path d="M6 6l12 12M18 6 6 18"/>')}</button>` + FOLHAS[aba]();
-    $('#pinos').innerHTML = tema === 'garagem' && aba === 'inicio' ? M.map(m => `<button class="pino" data-pino="${esc(m.id)}" data-st="${m.st}" aria-pressed="${urgente().id === m.id}"><i></i><span>${esc(m.nome)}</span></button>`).join('') : '';
+    $('#pinos').innerHTML = temPinos() && aba === 'inicio' ? M.map(m => `<button class="pino" data-pino="${esc(m.id)}" data-st="${m.st}" aria-pressed="${urgente().id === m.id}"><i></i><span>${esc(m.nome)}</span></button>`).join('') : '';
     $$('[data-barras]').forEach(b => b.innerHTML = '<i></i>'.repeat(+b.dataset.barras));
-    if (tema === 'garagem') { const cor = TEMAS.garagem.cores; Cena.pintaPecas(Object.fromEntries(M.map(m => [m.id, cor[m.st]]))); }
-    vivos(true); ajusta();
+    if (temPinos()) { const cor = TEMAS[tema].cores; cena().pintaPecas(Object.fromEntries(M.map(m => [m.id, cor[m.st]]))); }
+    vivos(true); ajusta(); if (tema === 'neon') { const n = $('.nota'), a = n.getBoundingClientRect(), t = $('#tela').getBoundingClientRect(); Traco.liga(urgente().id, { left: a.left - t.left, right: a.right - t.left, bottom: a.bottom - t.top }); }
   }
   let vistos = new Map();
   function vivos(tudo) {
@@ -156,8 +169,8 @@
     for (const o of $$('[data-eqv]')) { const x = Som.ajuste[o.dataset.eqv]; o.textContent = o.dataset.eqv === 'volume' ? Math.round(x * 100) : (x > 0 ? '+' : '') + num(x, x % 1 ? 1 : 0); }
     const vt = $('.volts'); if (vt) vt.classList.toggle('mal', volt < 12);
   }
-  function ajusta() { const t = $('#tela'), w = t.clientWidth, h = t.clientHeight, T = TEMAS[tema]; Cena.desloca(...(w < 760 ? T.deslP : w < h * 1.15 && T.deslQ ? T.deslQ : T.desl)); Cena.tamanho(w, h); }
-  function abreCena() { Cena.abrir(tema, p); if (raiox) Cena.raiox(true); }
+  function ajusta() { const t = $('#tela'), w = t.clientWidth, h = t.clientHeight, T = TEMAS[tema]; cena().desloca(...(w < 760 ? T.deslP : w < h * 1.15 && T.deslQ ? T.deslQ : T.desl)); cena().tamanho(w, h); }
+  function abreCena() { $('#traco').hidden = tema !== 'neon'; $('#palco').hidden = tema === 'neon'; cena().abrir(tema, p); if (raiox) Cena.raiox(true); }
   function trocaTema(id) {
     tema = id; pref.tema = id; guardaPref(); p = Dados.perfil(id); foco = null; raiox = false; aba = 'inicio'; editando = null; ditos = new Set(); filaAviso = []; $('#aviso').hidden = true; vel = 0; para();
     document.body.dataset.tema = id; Som.estilo(id); $$('#temas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tema === id)); abreCena(); desenha(); vigia(true); history.replaceState(null, '', '#' + id);
@@ -170,8 +183,8 @@
   document.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.tema) return trocaTema(d.tema);
-    if (d.aba) { aba = d.aba; editando = null; desenha(); $('#folha').scrollTop = 0; Cena.suja(); return; }
-    if (d.pino) { foco = d.pino; Cena.olhar(foco); return desenha(); }
+    if (d.aba) { aba = d.aba; editando = null; desenha(); $('#folha').scrollTop = 0; cena().suja(); return; }
+    if (d.pino) { foco = d.pino; cena().olhar(foco); return desenha(); }
     if ('raiox' in d) { raiox = !raiox; Cena.raiox(raiox); if (raiox) Cena.olhar(urgente().id); return desenha(); }
     if (d.troca) { const it = p.itens.find(x => x.id === d.troca); it.ultKm = Math.floor(p.km); it.ultData = Dados.hoje(); for (const s of ['perto', 'vencido']) ditos.delete(it.id + s); Dados.salvar(); desenha(); return diz('Troca registrada', `${it.nome}, com ${num(p.km)} km.`); }
     if (d.edita) { editando = p.itens.find(x => x.id === d.edita); desenha(); $('#f-item').scrollIntoView({ block: 'start' }); return $('#i-nome').focus({ preventScroll: true }); }
@@ -196,7 +209,7 @@
   document.addEventListener('input', e => { const k = e.target.dataset.eq; if (k) { Som.ajuste[k] = +e.target.value; Som.aplicar(); vivos(); } });
   document.addEventListener('change', async e => {
     const t = e.target; if (t.dataset.cor) { p[t.dataset.cor] = t.value; Dados.salvar(); abreCena(); desenha(); }
-    if (['falar', 'movimento', 'leve'].includes(t.id)) { pref[t.id] = t.checked; guardaPref(); if (t.id === 'leve') Cena.leve(t.checked); if (t.id === 'movimento') botaoMov(); }
+    if (['falar', 'movimento', 'leve'].includes(t.id)) { pref[t.id] = t.checked; guardaPref(); if (t.id === 'leve') { Cena.leve(t.checked); Traco.leve(t.checked); } if (t.id === 'movimento') botaoMov(); }
     if (t.id === 'arquivo' && t.files[0]) { try { await Som.carregar(t.files[0]); } catch { Som.largarArquivo(); diz('Não consegui tocar', 'Esse arquivo não abriu. Tente um MP3.', 'perto'); } t.value = ''; desenha(); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && aba !== 'inicio') { aba = 'inicio'; desenha(); } });
@@ -207,20 +220,28 @@
   $('#mov').onclick = () => { pref.movimento = !pref.movimento; guardaPref(); botaoMov(); if (aba === 'visual') desenha(); };
   $('#cheia').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('#tela').requestFullscreen?.();
 
+  /* ---------- Botões da moldura ---------- */
+  let ligada = true;
+  const energia = () => { ligada = !ligada; $('#apagada').hidden = ligada; if (!ligada && Som.tocando) Som.parar(); if (ligada) { abreCena(); desenha(); } };
+  const volume = x => { Som.ajuste.volume = Math.min(1, Math.max(0, Math.round((Som.ajuste.volume + x) * 10) / 10)); Som.aplicar(); const i = $('#eq-volume'); if (i) i.value = Som.ajuste.volume; vivos(); filaAviso.unshift({ st: 'ok', t: 'Volume', voz: String(Math.round(Som.ajuste.volume * 100)), mudo: true }); avisoAte = 0; };
+  const irInicio = () => { aba = 'inicio'; editando = null; desenha(); cena().suja(); };
+  $('#t-liga').onclick = $('#apagada').onclick = energia; $('#t-casa').onclick = $('#t-volta').onclick = () => ligada ? irInicio() : energia();
+  $('#t-mais').onclick = () => volume(.1); $('#t-menos').onclick = () => volume(-.1);
+
   /* ---------- Laço ---------- */
   let ant = 0, tempo = 0, cont = 0, estados = '';
-  function pinos() { if (tema !== 'garagem' || aba !== 'inicio') return; const W = $('#tela').clientWidth; for (const b of $$('.pino')) { const q = Cena.ponto(b.dataset.pino); b.hidden = !q; if (q) b.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px)`; } }
+  function pinos() { if (!temPinos() || aba !== 'inicio') return; const W = $('#tela').clientWidth; for (const b of $$('.pino')) { const q = cena().ponto(b.dataset.pino); b.hidden = !q; if (q) b.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px)`; } }
   function laco(t) {
     requestAnimationFrame(laco); if (pref.leve && t - ant < 40) return; const dt = Math.min(.05, (t - ant) / 1000 || .016); ant = t; tempo += dt; cont += dt;
     const alvo = rodando ? 86 + Math.sin(tempo * .35) * 14 : 0; vel += (alvo - vel) * (1 - Math.exp(-dt * (rodando ? .7 : 1.3))); if (!rodando && vel < .4) vel = 0;
     if (vel) { p.km += dt * vel * .07; } // tempo acelerado: uns 6 km por segundo
     temp += ((quente ? 114 : 88) - temp) * dt * .5; const n = Som.medir(); volt += (14.1 - n.forca * Som.ajuste.volume * (1 + Math.max(0, Som.ajuste.grave) / 12) * 2.6 - volt) * dt * .9;
     if (cont > .12) { cont = 0; refaz(); if (C.litros <= .5 && rodando) { semTanque = true; para(); Dados.salvar(); diz('Tanque vazio', 'Registre um abastecimento para voltar a rodar.', 'vencido'); } const s = M.map(m => m.id + m.st).join(); if (s !== estados) { if (estados && aba === 'inicio') desenha(); estados = s; } vivos(); vigia(); mostraAviso(t); }
-    if (aba === 'inicio' || innerWidth > 1100) { const r = Cena.quadro(dt, vel, tempo, n, pref.movimento); if (r) pinos(); }
+    if ((aba === 'inicio' && ligada) || ligada && $('#tela').clientWidth > 1100) { if (tema === 'neon') Traco.estado(portaAberta, Math.max(0, Math.min(1, (temp - 96) / 14))); const r = cena().quadro(dt, vel, tempo, n, pref.movimento); if (r) pinos(); }
     const bs = $('[data-barras]'); if (bs && (Som.tocando || n.agudo > .01)) { const q = Som.barras(bs.children.length); [...bs.children].forEach((x, i) => x.style.transform = `scaleY(${Math.max(.03, q[i]).toFixed(3)})`); }
   }
   addEventListener('beforeunload', Dados.salvar);
   new ResizeObserver(ajusta).observe($('#tela'));
   if (!window.THREE) { $('#casa').textContent = 'O 3D não carregou. Confira a internet e recarregue a página.'; }
-  else { Cena.iniciar($('#palco')); if (pref.leve) Cena.leve(true); trocaTema(tema); requestAnimationFrame(laco); }
+  else { Cena.iniciar($('#palco')); Traco.iniciar($('#traco')); if (pref.leve) { Cena.leve(true); Traco.leve(true); } trocaTema(tema); requestAnimationFrame(laco); }
 }

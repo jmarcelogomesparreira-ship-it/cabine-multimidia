@@ -19,6 +19,12 @@ const Dados = (() => {
     ({ data: atras(d), km: km - k, litros, valor: Math.round(litros * preco * 100) / 100 })));
 
   const EXEMPLO = {
+    neon: { nome: 'Esportivo do Rafa', placa: 'N30N000', corpo: 'esportivo', cor: '#16e0ff', roda: 'esportiva', neon: '#ff2bd6', km: 48860, tanque: 58, comb: 'Gasolina',
+      itens: itens([
+        ['bomba', 'Bomba de combustível', 39860, 800, 40000, 0], ['oleo', 'Óleo do motor', 5400, 110, 10000, 12],
+        ['filtro', 'Filtro de ar', 9200, 160, 10000, 12], ['freio', 'Pastilhas de freio', 17000, 300, 30000, 0],
+        ['pneu', 'Rodízio dos pneus', 6100, 120, 10000, 0], ['bateria', 'Bateria', 20000, 420, 0, 30]]),
+      tanques: tanques([[33, 1480, 44.1, 6.19], [22, 1010, 41.8, 6.22], [12, 540, 42.6, 6.17], [4, 160, 34.5, 6.21]]) },
     garagem: { nome: 'Picape do Marcos', placa: 'CAB1N33', corpo: 'picape', cor: '#f5c400', roda: 'esportiva', neon: '#ffffff', km: 84860, tanque: 76, comb: 'Diesel S10',
       itens: itens([
         ['bomba', 'Bomba injetora', 49860, 690, 50000, 0], ['oleo', 'Óleo do motor', 6200, 98, 10000, 12],

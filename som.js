@@ -4,8 +4,8 @@ const Som = (() => {
   let ctx, entrada, fGrave, fMedio, fAgudo, volume, medidor, faixas, ruido, relogio, passo = 0, prox = 0, estilo = 'garagem', arquivo = null, nomeArq = '';
   const nivel = { grave: 0, medio: 0, agudo: 0, forca: 0 }; // forca = grave médio, que puxa a bateria
   const ajuste = { volume: .7, grave: 4, medio: 0, agudo: 2 };
-  const BPM = { garagem: 92, modao: 104, quebrada: 130, paredao: 132 };
-  const NOME = { garagem: 'Batida de estúdio', modao: 'Viola de teste', quebrada: 'Batidão de teste', paredao: 'Grave de teste' };
+  const BPM = { neon: 108, garagem: 92, modao: 104, quebrada: 130, paredao: 132 };
+  const NOME = { neon: 'Pulso neon', garagem: 'Batida de estúdio', modao: 'Viola de teste', quebrada: 'Batidão de teste', paredao: 'Grave de teste' };
   const nota = n => 440 * 2 ** ((n - 69) / 12);
 
   function iniciar() {
@@ -44,6 +44,10 @@ const Som = (() => {
     o.connect(f).connect(env(t, v, dur)); o.start(t); o.stop(t + dur);
   }
   const TOCA = {
+    neon(p, t, b) {
+      const r = [45, 41, 48, 43][b % 4]; if (p % 4 === 0) bumbo(t, 150, 46, .3, .95); if (p % 8 === 4) chiado(t, 1700, .2, .4, 'bandpass'); if (p % 4 === 2) chiado(t, 9000, .05, .16);
+      if (p % 2 === 0) tom(t, r - 12 + (p % 8 === 6 ? 12 : 0), .2, .42, 'sawtooth', 700); const a = [0, 7, 12, 15, 19, 15, 12, 7][p >> 1]; tom(t, r + 24 + a, .22, .09, 'square', 2600);
+    },
     garagem(p, t, b) {
       if (p % 8 === 0) bumbo(t); if (p % 8 === 4) chiado(t, 1800, .16, .35, 'bandpass'); if (p % 2 === 0) chiado(t, 8000, .04, .12);
       const ac = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 60, 64], [55, 59, 62, 65]][b % 4];
