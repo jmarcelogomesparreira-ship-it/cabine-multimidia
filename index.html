@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cabine multimídia</title>
+<meta name="description" content="Simulador de telas personalizadas para central multimídia Android de carro: garagem 3D, modão, quebrada e paredão.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Rye&family=Bitter:wght@400;500;700&family=Sedgwick+Ave+Display&family=Chakra+Petch:wght@400;500;600;700&family=Saira+Extra+Condensed:wght@500;700;800&family=Saira+Semi+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body data-tema="garagem">
+<header class="vitrine">
+  <b>Cabine</b>
+  <nav id="temas" aria-label="Escolha o visual"></nav>
+  <div class="testes" role="group" aria-label="Simular situações">
+    <button id="rodar" aria-pressed="false">Rodar</button>
+    <button id="porta" aria-pressed="false">Abrir porta</button>
+    <button id="quente" aria-pressed="false">Esquentar motor</button>
+    <button id="mov">Animar</button>
+    <button id="cheia">Tela cheia</button>
+  </div>
+</header>
+<main id="tela">
+  <canvas id="palco" aria-label="Cena em 3D. Arraste para girar."></canvas>
+  <div id="pinos"></div>
+  <section id="casa"></section>
+  <nav id="doca" aria-label="Menu da central"></nav>
+  <aside id="folha" hidden></aside>
+  <div id="aviso" role="status" aria-live="polite" hidden></div>
+</main>
+<input type="file" id="arquivo" accept="audio/*" hidden>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="dados.js"></script>
+<script src="som.js"></script>
+<script src="cena.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
