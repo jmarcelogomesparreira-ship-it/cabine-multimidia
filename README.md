@@ -30,3 +30,5 @@ Também dá para rodar `node servidor.cjs` e abrir http://localhost:5196.
 Os carros, nomes, preços e prazos são exemplos. Confirme os prazos no manual do veículo.
 Velocidade, temperatura, porta e bateria são simuladas: num carro real esses dados dependem de um módulo CANbus ou OBD.
 Para virar a tela inicial de uma central Android, falta empacotar como aplicativo (launcher).
+
+Ao publicar mudanças, aumente o número `?v=` dos arquivos no index.html, para o navegador não misturar versão velha com nova.
